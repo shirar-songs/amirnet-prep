@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AMIRNET Prep — חוברת הכנה לאמירנט</title>
+  <style>
+    :root {
+      --bg: #f1f5f9;
+      --card: #ffffff;
+      --text: #0f172a;
+      --muted: #475569;
+      --primary: #1d4ed8;
+      --primary-soft: #dbeafe;
+      --ok: #16a34a;
+      --ok-soft: #dcfce7;
+      --bad: #dc2626;
+      --bad-soft: #fee2e2;
+      --border: #e2e8f0;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, "Segoe UI", Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+    }
+    .ltr { direction: ltr; text-align: left; unicode-bidi: isolate; }
+    header {
+      background: linear-gradient(135deg, #0f172a, #1d4ed8);
+      color: #fff;
+      padding: 20px;
+    }
+    .wrap { max-width: 1000px; margin: 0 auto; padding: 0 16px; }
+    header h1 { margin: 0; font-size: 1.4rem; }
+    header p { margin: 4px 0 0; opacity: 0.9; font-size: 0.95rem; }
+    nav {
+      background: #fff;
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      z-index: 10;
+    }
+    .nav-row { display: flex; gap: 8px; padding: 10px 0; overflow-x: auto; }
+    .tab {
+      border: 1px solid var(--border);
+      background: #fff;
+      color: var(--text);
+      padding: 8px 14px;
+      border-radius: 10px;
+      cursor: pointer;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+    .tab.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+    main { padding: 20px 0 60px; }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 20px;
+      margin-bottom: 16px;
+      box-shadow: 0 6px 20px rgba(15, 23, 42, 0.05);
+    }
+    .panel { display: none; }
+    .panel.active { display: block; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; }
+    .day {
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      background: #f8fafc;
+    }
+    .day label { display: flex; gap: 8px; align-items: center; margin-top: 8px; cursor: pointer; }
+    .opt {
+      display: block;
+      width: 100%;
+      margin: 8px 0;
+      padding: 10px 14px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: #fff;
+      cursor: pointer;
+      font-size: 1rem;
+    }
+    .opt.ok { background: var(--ok-soft); border-color: var(--ok); color: #14532d; font-weight: 700; }
+    .opt.bad { background: var(--bad-soft); border-color: var(--bad); color: #7f1d1d; }
+    .fb {
+      margin-top: 10px;
+      padding: 12px;
+      border-radius: 10px;
+      background: var(--primary-soft);
+      font-size: 0.95rem;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="wrap">
+      <h1>חוברת הכנה לאמירנט — גרסת בסיס נקייה</h1>
+      <p id="countdown">יעד: 27.1.2027 • שעתיים ביום</p>
+    </div>
+  </header>
+
+  <nav>
+    <div class="wrap nav-row">
+      <button class="tab active" data-p="plan">תוכנית יומית</button>
+      <button class="tab" data-p="connectors">מילות קישור</button>
+      <button class="tab" data-p="vocab">אוצר מילים פתיחה</button>
+    </div>
+  </nav>
+
+  <main class="wrap">
+    <section id="p-plan" class="panel active">
+      <div class="card">
+        <h2>התקדמות יומית (נשמר בדפדפן)</h2>
+        <div id="plan-stat" style="color:var(--muted); margin-bottom:12px;"></div>
+        <div class="grid" id="plan-grid"></div>
+      </div>
+    </section>
+
+    <section id="p-connectors" class="panel">
+      <div class="card">
+        <h2>תרגול מילות קישור</h2>
+        <div id="quiz-box"></div>
+      </div>
+    </section>
+
+    <section id="p-vocab" class="panel">
+      <div class="card">
+        <h2>מילים ראשונות לחיזוק</h2>
+        <div class="grid" id="vocab-box"></div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const KEY = 'amirnet_clean_v1';
+    const state = Object.assign({ days: {} }, JSON.parse(localStorage.getItem(KEY) || '{}'));
+    const save = () => localStorage.setItem(KEY, JSON.stringify(state));
+
+    const diff = Math.max(0, Math.ceil((new Date('2027-01-27T09:00:00') - new Date()) / 86400000));
+    document.getElementById('countdown').textContent = `נותרו ${diff} ימים לבחינה (27.1.2027) • יעד 110+`;
+
+    document.querySelectorAll('.tab').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.tab').forEach(b => b.classList.remove('active'));
+        document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+        btn.classList.add('active');
+        document.getElementById('p-' + btn.dataset.p).classList.add('active');
+      });
+    });
+
+    function renderPlan() {
+      const grid = document.getElementById('plan-grid');
+      let done = 0;
+      grid.innerHTML = Array.from({ length: 14 }, (_, i) => {
+        const d = i + 1;
+        const checked = !!state.days[d];
+        if (checked) done++;
+        return `<div class="day">
+          <strong>יום ${d}</strong>
+          <label><input type="checkbox" ${checked ? 'checked' : ''} onchange="toggleDay(${d}, this.checked)"> הושלמו שעתיים לימוד</label>
+        </div>`;
+      }).join('');
+      document.getElementById('plan-stat').textContent = `הושלמו ${done} מתוך 14 ימים ראשונים`;
+    }
+    window.toggleDay = (d, v) => { state.days[d] = v; save(); renderPlan(); };
+
+    const QS = [
+      { q: '___ the heavy rain, the hike continued.', opts: ['Despite', 'Although', 'Because', 'However'], ans: 0, exp: 'אחרי שם עצם (the heavy rain) בניגוד משתמשים ב-Despite.' },
+      { q: 'He stayed home ___ he felt unwell.', opts: ['therefore', 'because', 'despite', 'unless'], ans: 1, exp: 'אחרי because מופיע משפט שלם עם סיבה.' }
+    ];
+    document.getElementById('quiz-box').innerHTML = QS.map((item, idx) => `
+      <div class="day" style="margin-bottom:12px;">
+        <div class="ltr" style="font-weight:700;">${idx + 1}. ${item.q}</div>
+        ${item.opts.map((o, oi) => `<button class="opt ltr" onclick="checkQ(${idx}, ${oi}, this)">${o}</button>`).join('')}
+        <div class="fb" id="fb-${idx}" style="display:none;">${item.exp}</div>
+      </div>
+    `).join('');
+    window.checkQ = (idx, chosen, btn) => {
+      const ans = QS[idx].ans;
+      btn.parentElement.querySelectorAll('.opt').forEach((b, i) => {
+        b.disabled = true;
+        if (i === ans) b.classList.add('ok');
+        else if (i === chosen) b.classList.add('bad');
+      });
+      document.getElementById('fb-' + idx).style.display = 'block';
+    };
+
+    const WORDS = [
+      ['although', 'למרות ש-', 'Although it is late, we can review.'],
+      ['consequently', 'כתוצאה מכך', 'Sleep dropped; consequently, focus fell.'],
+      ['evidence', 'ראיה / הוכחה', 'Evidence supports early practice.'],
+      ['hypothesis', 'השערה', 'The team tested a new hypothesis.']
+    ];
+    document.getElementById('vocab-box').innerHTML = WORDS.map(([en, he, ex]) => `
+      <div class="day">
+        <div class="ltr" style="font-weight:800; color:#1d4ed8; font-size:1.1rem;">${en}</div>
+        <div style="font-weight:700;">${he}</div>
+        <div class="ltr" style="color:#475569; font-size:0.9rem; margin-top:6px;">${ex}</div>
+      </div>
+    `).join('');
+
+    renderPlan();
+  </script>
+</body>
+</html>
